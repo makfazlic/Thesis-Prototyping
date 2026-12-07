@@ -19,6 +19,15 @@ from ygo_ppo_v3 import StructuredPolicy
 from train_ygo_ppo_v3 import V2Agent, run_eval
 from ygobench.config import PROJECT_ROOT
 
+def show_progress(_, done, total, wins, losses, draws, unfinished):
+    print(
+        f"\rEvaluation {done}/{total} | "
+        f"W: {wins} L: {losses} | "
+        f"Win rate: {wins / done:.1%}",
+        end="",
+        flush=True,
+    )
+
 
 def main():
     parser = argparse.ArgumentParser(description="Held-out PPO-v3 evaluation")
@@ -54,10 +63,20 @@ def main():
         teacher = V2Agent(args.v2_checkpoint)
     stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
     folder = PROJECT_ROOT / "bench_data" / "runs" / "ppo_v3_test" / stamp
-    result = run_eval(model, opponent_kind=args.opponent, old_teacher=teacher,
-                      source_decks=src, eval_dir=folder,
-                      games=args.games, seed=args.seed,
-                      max_decisions=args.max_decisions, keep_replay=args.keep_replays)
+    result = run_eval(
+        model,
+        opponent_kind=args.opponent,
+        old_teacher=teacher,
+        source_decks=src,
+        eval_dir=folder,
+        games=args.games,
+        seed=args.seed,
+        max_decisions=args.max_decisions,
+        keep_replay=args.keep_replays,
+        progress_callback=show_progress,
+    )
+
+    print()
     folder.mkdir(parents=True, exist_ok=True)
     csv_path = folder / "metrics.csv"
     with csv_path.open("w", newline="") as handle:
